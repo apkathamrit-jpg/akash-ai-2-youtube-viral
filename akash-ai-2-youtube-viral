@@ -1,0 +1,75 @@
+name: Build APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Make full app
+        run: |
+          mkdir -p app/src/main/java/com/akash/ai2
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = "AkashAI2"
+          include ':app'
+          EOF
+          cat > build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android { namespace 'com.akash.ai2'; compileSdk 34
+            defaultConfig { applicationId 'com.akash.ai2'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' } }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+            <application android:label="AKASH AI 2 - YouTube Viral" android:theme="@android:style/Theme.Material.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true">
+                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/com/akash/ai2/MainActivity.java <<'EOF'
+          package com.akash.ai2;
+          import android.app.Activity; import android.os.Bundle; import android.webkit.*;
+          public class MainActivity extends Activity {
+            protected void onCreate(Bundle b){ super.onCreate(b);
+              WebView w=new WebView(this); w.getSettings().setJavaScriptEnabled(true);
+              w.getSettings().setDomStorageEnabled(true); setContentView(w);
+              String h="<meta name=viewport content='width=device-width,initial-scale=1'>"
+              +"<style>body{font-family:sans-serif;background:#111;color:#fff;margin:0;padding:14px}h2{color:#ffcc00;text-align:center}button{background:#e62117;color:#fff;border:0;padding:13px;margin:5px;border-radius:12px;font-size:16px;width:46%}input{width:92%;padding:13px;border-radius:12px;font-size:16px}#out{background:#222;padding:14px;border-radius:14px;white-space:pre-wrap;margin-top:12px;line-height:1.6}</style>"
+              +"<h2>AKASH AI 2 - YouTube Viral</h2>"
+              +"<input id=topic placeholder='विषय लिखो, जैसे: गरीब लड़का और जादुई पेड़'>"
+              +"<div><button onclick=story(1)>Short Video बनाओ</button><button onclick=story(5)>Long Video बनाओ</button>"
+              +"<button onclick=thumb()>Short Thumbnail</button><button onclick=thumb()>Long Thumbnail</button></div>"
+              +"<input id=link placeholder='YouTube चैनल लिंक डालो'>"
+              +"<div><button onclick=save()>YouTube जोड़ो / Save</button><button onclick=check()>वीडियो जाँचो</button></div>"
+              +"<div id=out>भाई, विषय लिखके बटन दबाओ। कहानी, टाइटल और थंबनेल पे क्या लिखना है, सब मिलेगा।</div>"
+              +"<script>function t(){return document.getElementById('topic').value||'एक गरीब लड़का'}"
+              +"function story(m){out.innerText='कहानी ('+m+' मिनट): '+t()+'\\n\\nसीन 1: शुरुआत में बड़ी मुसीबत दिखाओ।\\nसीन 2: किरदार कोशिश करता है, फिर धोखा मिलता है।\\nसीन 3: सबसे बड़ा मोड़।\\nसीन 4: अंत में सीख और खुशी।\\n\\nटाइटल: '+t()+' के साथ जो हुआ, कोई सोच नहीं सकता था!\\nथंबनेल पे लिखो: ये क्या हो गया?!'}"
+              +"function thumb(){out.innerText='थंबनेल पे बड़ा-बड़ा लिखो:\\n\\n'+t()+'\\nये क्या हो गया?!\\n\\nचेहरा बड़ा रखो, सिर्फ 3-4 शब्द लिखो।'}"
+              +"function save(){localStorage.setItem('ch',link.value);out.innerText='चैनल जुड़ गया भाई\\n'+link.value}"
+              +"function check(){out.innerText='नया टाइटल कॉपी करके चिपका दो:\\n'+t()+' का सच जानकर सब हैरान रह गए!\\n\\nथंबनेल पे लिखो: सच सामने आ गया!\\nआज शाम 7 बजे अगला वीडियो डालो भाई'}"
+              +"</script>";
+              w.loadDataWithBaseURL(null,h,"text/html","utf-8",null);
+            }
+          }
+          EOF
+      - name: Build APK
+        run: gradle assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AKASH-AI-2-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
